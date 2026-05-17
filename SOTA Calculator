@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SOTA · Calculadora de Costo de Originación</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #060f1a; --bg2: #0d1f30; --bg3: #0a1e30;
+    --border: #1a3050; --accent: #0ea5e9; --accent2: #38bdf8;
+    --text: #e8f4fd; --muted: #5a8aaa; --muted2: #8a9bb0;
+    --red: #ef4444; --orange: #f97316; --yellow: #eab308;
+    --purple: #a855f7; --green: #22c55e;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  mono { font-family: 'DM Mono', monospace; }
+
+/* HEADER */
+.header { background: linear-gradient(180deg, var(–bg3) 0%, var(–bg) 100%); border-bottom: 1px solid #0ea5e930; padding: 28px 40px 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+.header-left .eyebrow { font-size: 11px; color: var(–accent); letter-spacing: .2em; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+.header-left h1 { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.header-left h1 span { color: var(–accent2); }
+.header-left p { margin-top: 8px; font-size: 13px; color: var(–muted); max-width: 400px; }
+.header-badge { background: var(–bg2); border: 1px solid #0ea5e940; border-radius: 12px; padding: 14px 24px; text-align: right; }
+.header-badge .bl { font-size: 11px; color: var(–muted); text-transform: uppercase; letter-spacing: .1em; }
+.header-badge .bv { font-size: 28px; font-weight: 800; color: var(–accent2); font-family: ‘DM Mono’, monospace; }
+.header-badge .bs { font-size: 11px; color: #4a7a9a; }
+
+/* TABS */
+.tabs { display: flex; border-bottom: 1px solid #0d2035; padding: 0 40px; }
+.tab { background: none; border: none; cursor: pointer; padding: 14px 20px; font-size: 13px; font-weight: 600; color: #4a7a9a; border-bottom: 2px solid transparent; transition: all .2s; font-family: ‘IBM Plex Sans’, sans-serif; }
+.tab.active { color: var(–accent2); border-bottom-color: var(–accent2); }
+
+/* CONTENT */
+.content { padding: 28px 40px; max-width: 1100px; margin: 0 auto; }
+.panel { display: none; } .panel.active { display: block; }
+
+/* GRID */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid2s { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* SECTION LABEL */
+.section-label { font-size: 11px; color: var(–accent); letter-spacing: .15em; text-transform: uppercase; font-weight: 700; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid #0d2035; }
+
+/* SLIDER */
+.slider-wrap { margin-bottom: 22px; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.slider-head span { font-size: 12px; font-weight: 600; color: var(–muted2); letter-spacing: .07em; text-transform: uppercase; }
+.slider-head .val { font-size: 20px; font-weight: 700; color: var(–text); font-family: ‘DM Mono’, monospace; }
+.slider-sub { font-size: 11px; color: #4a7a9a; margin-bottom: 6px; min-height: 16px; }
+.slider-track { position: relative; height: 6px; background: #1a2d42; border-radius: 3px; }
+.slider-fill { position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, var(–accent), var(–accent2)); border-radius: 3px; pointer-events: none; transition: width .1s; }
+.slider-track input[type=range] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; height: 100%; margin: 0; -webkit-appearance: none; }
+.slider-ends { display: flex; justify-content: space-between; margin-top: 4px; }
+.slider-ends span { font-size: 10px; color: #2a4a6a; }
+
+/* CARDS */
+.card { background: var(–bg2); border: 1px solid var(–border); border-radius: 12px; padding: 18px 20px; }
+.card.highlight { background: linear-gradient(135deg, #0c4a6e22, #0ea5e920); border-color: var(–accent); box-shadow: 0 0 24px #0ea5e918; }
+.card-label { font-size: 11px; color: var(–muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; font-weight: 600; }
+.card-value { font-size: 24px; font-weight: 800; color: var(–text); font-family: ‘DM Mono’, monospace; line-height: 1; }
+.card-value.big { font-size: 30px; }
+.card.highlight .card-value { color: var(–accent2); }
+.card-sub { font-size: 12px; color: #4a7a9a; margin-top: 6px; }
+
+/* BARS */
+.bar-wrap { margin-bottom: 14px; }
+.bar-head { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.bar-head span { font-size: 13px; color: var(–muted2); }
+.bar-head .bv { font-weight: 700; font-family: ‘DM Mono’, monospace; }
+.bar-sub { font-size: 11px; color: #4a6a8a; margin-bottom: 5px; }
+.bar-track { height: 8px; background: var(–bg); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+.divider { height: 1px; background: var(–border); margin: 16px 0; }
+
+/* BOX */
+.box { background: var(–bg2); border: 1px solid var(–border); border-radius: 14px; padding: 24px; }
+.box.blue { background: linear-gradient(135deg, #0c4a6e22, #0ea5e915); border-color: #0ea5e940; }
+.box-label { font-size: 12px; color: var(–muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px; font-weight: 700; }
+.box.blue .box-label { color: var(–accent2); }
+
+/* KV list */
+.kv-list { display: flex; flex-direction: column; gap: 10px; }
+.kv { display: flex; justify-content: space-between; border-bottom: 1px solid #0d2035; padding-bottom: 8px; }
+.kv span { font-size: 13px; color: var(–muted2); }
+.kv strong { font-size: 13px; font-weight: 700; font-family: ‘DM Mono’, monospace; color: var(–text); }
+
+/* TABLE */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: right; padding: 8px 12px; color: var(–muted); font-weight: 600; border-bottom: 1px solid var(–border); white-space: nowrap; }
+th:first-child { text-align: left; }
+td { padding: 10px 12px; text-align: right; font-family: ‘DM Mono’, monospace; border-bottom: 1px solid #0d2035; color: var(–text); }
+td:first-child { text-align: left; color: var(–accent2); font-weight: 700; }
+td.green { color: var(–green); font-weight: 700; }
+td.red { color: var(–red); }
+td.blue { color: var(–accent); }
+
+/* ASSUMPTION GRID */
+.assum-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.assum-item { background: var(–bg); border-radius: 8px; padding: 10px 14px; }
+.assum-k { font-size: 10px; color: #4a7a9a; margin-bottom: 4px; }
+.assum-v { font-size: 14px; font-weight: 700; font-family: ‘DM Mono’, monospace; }
+
+/* BODY TEXT */
+.body-text { font-size: 13px; color: #8aaabb; line-height: 1.7; }
+.body-text p { margin-bottom: 10px; }
+.body-text strong { color: var(–accent2); }
+.body-text .warn { color: var(–red); }
+
+@media (max-width: 700px) {
+.header { padding: 20px; }
+.tabs { padding: 0 16px; }
+.content { padding: 20px 16px; }
+.grid2, .grid3, .grid2s, .assum-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- HEADER -->
+
+<div class="header">
+  <div class="header-left">
+    <div class="eyebrow">SOTA · Soluciones Tecnológicas Financieras</div>
+    <h1>Calculadora de<br><span>Costo de Originación</span></h1>
+    <p>Compará el costo real de originar créditos con el modelo tradicional vs la plataforma SOTA.</p>
+  </div>
+  <div class="header-badge">
+    <div class="bl">Fee SOTA</div>
+    <div class="bv">1.5%</div>
+    <div class="bs">del volumen originado</div>
+  </div>
+</div>
+
+<!-- TABS -->
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('inputs')">⚙️ Parámetros</button>
+  <button class="tab" onclick="showTab('resultados')">📊 Comparativa</button>
+  <button class="tab" onclick="showTab('proyeccion')">📈 Proyección</button>
+</div>
+
+<!-- CONTENT -->
+
+<div class="content">
+
+  <!-- PANEL: INPUTS -->
+
+  <div class="panel active" id="panel-inputs">
+    <div class="grid2">
+      <div>
+        <div class="section-label">Cartera &amp; Préstamos</div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Volumen mensual a originar</span><span class="val" id="v-volumen">$50.000.000</span></div>
+          <div class="slider-sub" id="sub-volumen"></div>
+          <div class="slider-track"><div class="slider-fill" id="fill-volumen"></div><input type="range" id="s-volumen" min="5000000" max="500000000" step="5000000" value="50000000" oninput="calc()"></div>
+          <div class="slider-ends"><span>$5M</span><span>$500M</span></div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Monto promedio del préstamo</span><span class="val" id="v-monto">$1.500.000</span></div>
+          <div class="slider-sub"></div>
+          <div class="slider-track"><div class="slider-fill" id="fill-monto"></div><input type="range" id="s-monto" min="200000" max="10000000" step="100000" value="1500000" oninput="calc()"></div>
+          <div class="slider-ends"><span>$200K</span><span>$10M</span></div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Tasa de interés mensual</span><span class="val" id="v-tasa">6.0% TEM</span></div>
+          <div class="slider-sub" id="sub-tasa"></div>
+          <div class="slider-track"><div class="slider-fill" id="fill-tasa"></div><input type="range" id="s-tasa" min="2" max="15" step="0.5" value="6" oninput="calc()"></div>
+          <div class="slider-ends"><span>2%</span><span>15%</span></div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Plazo del préstamo</span><span class="val" id="v-plazo">24 meses</span></div>
+          <div class="slider-sub"></div>
+          <div class="slider-track"><div class="slider-fill" id="fill-plazo"></div><input type="range" id="s-plazo" min="6" max="60" step="6" value="24" oninput="calc()"></div>
+          <div class="slider-ends"><span>6</span><span>60</span></div>
+        </div>
+      </div>
+
+```
+  <div>
+    <div class="section-label">Costos del Modelo Tradicional</div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Sueldo bruto analista de crédito</span><span class="val" id="v-sueldo">$1.200.000</span></div>
+      <div class="slider-sub">Se aplica carga social ×1.7</div>
+      <div class="slider-track"><div class="slider-fill" id="fill-sueldo"></div><input type="range" id="s-sueldo" min="400000" max="3000000" step="50000" value="1200000" oninput="calc()"></div>
+      <div class="slider-ends"><span>$400K</span><span>$3M</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Operaciones por analista/mes</span><span class="val" id="v-ops-analista">25 ops</span></div>
+      <div class="slider-sub" id="sub-analistas"></div>
+      <div class="slider-track"><div class="slider-fill" id="fill-ops-analista"></div><input type="range" id="s-ops-analista" min="5" max="80" step="1" value="25" oninput="calc()"></div>
+      <div class="slider-ends"><span>5</span><span>80</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Costo mensual por sucursal</span><span class="val" id="v-sucursal">$5.000.000</span></div>
+      <div class="slider-sub">Incluye alquiler, personal, servicios</div>
+      <div class="slider-track"><div class="slider-fill" id="fill-sucursal"></div><input type="range" id="s-sucursal" min="1000000" max="20000000" step="500000" value="5000000" oninput="calc()"></div>
+      <div class="slider-ends"><span>$1M</span><span>$20M</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Cantidad de sucursales</span><span class="val" id="v-cant-suc">5 suc.</span></div>
+      <div class="slider-sub"></div>
+      <div class="slider-track"><div class="slider-fill" id="fill-cant-suc"></div><input type="range" id="s-cant-suc" min="1" max="50" step="1" value="5" oninput="calc()"></div>
+      <div class="slider-ends"><span>1</span><span>50</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>% sucursal asignado a lending</span><span class="val" id="v-pct-suc">25%</span></div>
+      <div class="slider-sub"></div>
+      <div class="slider-track"><div class="slider-fill" id="fill-pct-suc"></div><input type="range" id="s-pct-suc" min="5" max="60" step="5" value="25" oninput="calc()"></div>
+      <div class="slider-ends"><span>5%</span><span>60%</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Marketing / adquisición por op.</span><span class="val" id="v-mktg">$500.000</span></div>
+      <div class="slider-sub"></div>
+      <div class="slider-track"><div class="slider-fill" id="fill-mktg"></div><input type="range" id="s-mktg" min="0" max="2000000" step="50000" value="500000" oninput="calc()"></div>
+      <div class="slider-ends"><span>$0</span><span>$2M</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Back office / legales por op.</span><span class="val" id="v-bo">$300.000</span></div>
+      <div class="slider-sub"></div>
+      <div class="slider-track"><div class="slider-fill" id="fill-bo"></div><input type="range" id="s-bo" min="0" max="1000000" step="25000" value="300000" oninput="calc()"></div>
+      <div class="slider-ends"><span>$0</span><span>$1M</span></div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- PANEL: RESULTADOS -->
+
+  <div class="panel" id="panel-resultados">
+    <div class="grid3" style="margin-bottom:24px">
+      <div class="card">
+        <div class="card-label">Costo tradicional por operación</div>
+        <div class="card-value" id="r-trad-op">—</div>
+        <div class="card-sub" id="r-trad-pct">—</div>
+      </div>
+      <div class="card highlight">
+        <div class="card-label">Fee SOTA por operación</div>
+        <div class="card-value" id="r-sota-op">—</div>
+        <div class="card-sub">1.5% del monto del préstamo</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Ahorro por operación</div>
+        <div class="card-value big" id="r-ahorro-op">—</div>
+        <div class="card-sub" id="r-ahorro-pct">—</div>
+      </div>
+    </div>
+
+```
+<div class="box" style="margin-bottom:20px">
+  <div class="box-label">Costo por operación — Desglose</div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span>Personal (analistas + cargas sociales)</span><span class="bv" id="b-personal" style="color:var(--red)">—</span></div>
+    <div class="bar-sub" id="b-personal-sub"></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-personal" style="background:var(--red)"></div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span>Infraestructura de sucursales</span><span class="bv" id="b-suc" style="color:var(--orange)">—</span></div>
+    <div class="bar-sub" id="b-suc-sub"></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-suc" style="background:var(--orange)"></div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span>Marketing y adquisición de clientes</span><span class="bv" id="b-mktg" style="color:var(--yellow)">—</span></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-mktg" style="background:var(--yellow)"></div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span>Back office y legales</span><span class="bv" id="b-bo" style="color:var(--purple)">—</span></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-bo" style="background:var(--purple)"></div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span><strong>TOTAL modelo tradicional</strong></span><span class="bv" id="b-total" style="color:var(--red)">—</span></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-total" style="background:var(--red)"></div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-head"><span><strong>FEE SOTA (1.5%)</strong></span><span class="bv" id="b-sota" style="color:var(--accent)">—</span></div>
+    <div class="bar-track"><div class="bar-fill" id="bf-sota" style="background:var(--accent)"></div></div>
+  </div>
+</div>
+
+<div class="grid2s">
+  <div class="box">
+    <div class="box-label">Impacto mensual</div>
+    <div class="kv-list">
+      <div class="kv"><span>Operaciones mensuales</span><strong id="r-ops-mes">—</strong></div>
+      <div class="kv"><span>Costo total modelo tradicional</span><strong id="r-costo-total">—</strong></div>
+      <div class="kv"><span>Fee total SOTA</span><strong id="r-fee-total">—</strong></div>
+      <div class="kv"><span>Ahorro mensual con SOTA</span><strong id="r-ahorro-mes">—</strong></div>
+    </div>
+  </div>
+  <div class="box blue">
+    <div class="box-label">Por qué funciona</div>
+    <div class="body-text">
+      <p>El fee SOTA equivale al <strong id="r-fee-vs-cuota">—</strong> de la primera cuota de interés del préstamo.</p>
+      <p>El banco recupera el costo de originación <strong>en la primera cuota</strong> y gana en las siguientes.</p>
+      <p>Con el modelo tradicional, el break-even tarda <strong class="warn" id="r-breakeven-trad">—</strong> cuotas en promedio.</p>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- PANEL: PROYECCIÓN -->
+
+  <div class="panel" id="panel-proyeccion">
+    <div class="grid2s" style="margin-bottom:24px">
+      <div class="card highlight">
+        <div class="card-label">Ahorro anual total con SOTA</div>
+        <div class="card-value big" id="p-ahorro-anual">—</div>
+        <div class="card-sub" id="p-ahorro-sub">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Ganancia banco (vida del préstamo)</div>
+        <div class="card-value" id="p-ganancia-vida">—</div>
+        <div class="card-sub" id="p-ganancia-sub">—</div>
+      </div>
+    </div>
+
+```
+<div class="box" style="margin-bottom:20px">
+  <div class="box-label">Proyección de cartera — primeros 12 meses</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left">Mes</th>
+          <th>Ops acum.</th>
+          <th>Volumen acum.</th>
+          <th>Fee SOTA acum.</th>
+          <th>Costo trad. acum.</th>
+          <th>Ahorro acum.</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-proyeccion"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-label">Supuestos del modelo</div>
+  <div class="assum-grid" id="assum-grid"></div>
+</div>
+```
+
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const fmtARS = n => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(n);
+const fmtNum = n => new Intl.NumberFormat('es-AR').format(Math.round(n));
+const fmtPct = n => n.toFixed(1)+'%';
+
+function pct(val, min, max) { return Math.min(((val-min)/(max-min))*100, 100)+'%'; }
+
+function fillSlider(id, min, max) {
+  const s = $('s-'+id); const f = $('fill-'+id);
+  if (!s||!f) return;
+  f.style.width = pct(+s.value, min, max);
+}
+
+const sliders = [
+  ['volumen',5000000,500000000], ['monto',200000,10000000], ['tasa',2,15],
+  ['plazo',6,60], ['sueldo',400000,3000000], ['ops-analista',5,80],
+  ['sucursal',1000000,20000000], ['cant-suc',1,50], ['pct-suc',5,60],
+  ['mktg',0,2000000], ['bo',0,1000000]
+];
+
+function calc() {
+  const volumen = +$('s-volumen').value;
+  const monto   = +$('s-monto').value;
+  const tasa    = +$('s-tasa').value;
+  const plazo   = +$('s-plazo').value;
+  const sueldo  = +$('s-sueldo').value;
+  const opsAn   = +$('s-ops-analista').value;
+  const sucCosto= +$('s-sucursal').value;
+  const cantSuc = +$('s-cant-suc').value;
+  const pctSuc  = +$('s-pct-suc').value;
+  const mktg    = +$('s-mktg').value;
+  const bo      = +$('s-bo').value;
+
+  // Fill sliders visually
+  sliders.forEach(([id,min,max]) => fillSlider(id,min,max));
+
+  // Update display values
+  $('v-volumen').textContent = fmtARS(volumen);
+  $('v-monto').textContent   = fmtARS(monto);
+  $('v-tasa').textContent    = tasa+'% TEM';
+  $('v-plazo').textContent   = plazo+' meses';
+  $('v-sueldo').textContent  = fmtARS(sueldo);
+  $('v-ops-analista').textContent = opsAn+' ops';
+  $('v-sucursal').textContent = fmtARS(sucCosto);
+  $('v-cant-suc').textContent = cantSuc+' suc.';
+  $('v-pct-suc').textContent  = pctSuc+'%';
+  $('v-mktg').textContent    = fmtARS(mktg);
+  $('v-bo').textContent      = fmtARS(bo);
+
+  // Derived
+  const opsMes    = Math.round(volumen / monto);
+  const cargas    = 1.7;
+  const analistas = Math.ceil(opsMes / opsAn);
+  const costoAnPorOp = (sueldo * cargas) / opsAn;
+  const costoAnTotal = analistas * sueldo * cargas;
+  const costoSucTotal= sucCosto * cantSuc * (pctSuc/100);
+  const costoSucPorOp= costoSucTotal / opsMes;
+  const costoTradTotal = costoAnTotal + costoSucTotal + (mktg + bo) * opsMes;
+  const costoTradPorOp = costoTradTotal / opsMes;
+  const costoTradPct   = (costoTradPorOp / monto) * 100;
+
+  const feePorOp   = monto * 0.015;
+  const feeTotal   = feePorOp * opsMes;
+  const ahorroPorOp= costoTradPorOp - feePorOp;
+  const ahorroPct  = (ahorroPorOp / costoTradPorOp) * 100;
+  const ahorroMes  = ahorroPorOp * opsMes;
+  const ahorroAnual= ahorroMes * 12;
+
+  const cuota1     = monto * tasa / 100;
+  const feeVsCuota = (feePorOp / cuota1) * 100;
+  const breakevenTrad = Math.ceil(costoTradPorOp / cuota1);
+
+  // Sublabels
+  $('sub-volumen').textContent = fmtNum(opsMes)+' operaciones/mes · '+fmtNum(opsMes*12)+' operaciones/año';
+  $('sub-tasa').textContent    = (tasa*12).toFixed(0)+'% TEA';
+  $('sub-analistas').textContent= 'Requiere '+analistas+' analistas para el volumen indicado';
+
+  // --- RESULTADOS ---
+  $('r-trad-op').textContent  = fmtARS(costoTradPorOp);
+  $('r-trad-pct').textContent = fmtPct(costoTradPct)+' del monto del préstamo';
+  $('r-sota-op').textContent  = fmtARS(feePorOp);
+  $('r-ahorro-op').textContent= fmtARS(ahorroPorOp);
+  $('r-ahorro-pct').textContent= fmtPct(ahorroPct)+' más barato con SOTA';
+  $('r-ops-mes').textContent  = fmtNum(opsMes);
+  $('r-costo-total').textContent = fmtARS(costoTradTotal);
+  $('r-fee-total').textContent   = fmtARS(feeTotal);
+  $('r-ahorro-mes').textContent  = fmtARS(ahorroMes);
+  $('r-fee-vs-cuota').textContent= fmtPct(feeVsCuota);
+  $('r-breakeven-trad').textContent= breakevenTrad;
+
+  // Bars
+  const maxBar = Math.max(costoTradPorOp, feePorOp) * 1.1;
+  const barW = v => Math.min((v/maxBar)*100, 100)+'%';
+  $('b-personal').textContent = fmtARS(costoAnPorOp);
+  $('b-personal-sub').textContent = analistas+' analistas × '+fmtARS(sueldo*1.7)+' / '+opsAn+' ops';
+  $('bf-personal').style.width = barW(costoAnPorOp);
+  $('b-suc').textContent      = fmtARS(costoSucPorOp);
+  $('b-suc-sub').textContent  = cantSuc+' suc × '+fmtARS(sucCosto)+' × '+pctSuc+'% / '+fmtNum(opsMes)+' ops';
+  $('bf-suc').style.width     = barW(costoSucPorOp);
+  $('b-mktg').textContent     = fmtARS(mktg);
+  $('bf-mktg').style.width    = barW(mktg);
+  $('b-bo').textContent       = fmtARS(bo);
+  $('bf-bo').style.width      = barW(bo);
+  $('b-total').textContent    = fmtARS(costoTradPorOp);
+  $('bf-total').style.width   = barW(costoTradPorOp);
+  $('b-sota').textContent     = fmtARS(feePorOp);
+  $('bf-sota').style.width    = barW(feePorOp);
+
+  // --- PROYECCIÓN ---
+  const gananciaTotalBanco = (cuota1 * opsMes * plazo) - feeTotal * plazo;
+  $('p-ahorro-anual').textContent = fmtARS(ahorroAnual);
+  $('p-ahorro-sub').textContent   = fmtNum(opsMes*12)+' operaciones al año';
+  $('p-ganancia-vida').textContent= fmtARS(gananciaTotalBanco);
+  $('p-ganancia-sub').textContent = 'En '+plazo+' meses de cartera activa';
+
+  let tbody = '';
+  for (let m = 1; m <= 12; m++) {
+    tbody += `<tr>
+      <td>M${m}</td>
+      <td>${fmtNum(opsMes*m)}</td>
+      <td>${fmtARS(volumen*m)}</td>
+      <td class="blue">${fmtARS(feeTotal*m)}</td>
+      <td class="red">${fmtARS(costoTradTotal*m)}</td>
+      <td class="green">${fmtARS(ahorroMes*m)}</td>
+    </tr>`;
+  }
+  $('tabla-proyeccion').innerHTML = tbody;
+
+  // Assumptions
+  const assums = [
+    ['Volumen mensual', fmtARS(volumen)],
+    ['Monto promedio', fmtARS(monto)],
+    ['Ops/mes', fmtNum(opsMes)],
+    ['Tasa mensual', tasa+'% TEM'],
+    ['Plazo', plazo+' meses'],
+    ['Fee SOTA', '1.5% del capital'],
+    ['Analistas necesarios', analistas],
+    ['Costo analista (c/cargas)', fmtARS(sueldo*1.7)],
+    ['Sucursales asignadas', cantSuc+' × '+pctSuc+'%'],
+  ];
+  $('assum-grid').innerHTML = assums.map(([k,v]) =>
+    `<div class="assum-item"><div class="assum-k">${k}</div><div class="assum-v">${v}</div></div>`
+  ).join('');
+}
+
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  $('panel-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// Init
+calc();
+</script>
+
+</body>
+</html>
